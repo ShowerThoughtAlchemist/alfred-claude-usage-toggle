@@ -18,7 +18,7 @@ An [Alfred](https://www.alfredapp.com) workflow that shows or hides the panel of
 - macOS 13 Ventura or later
 - [Usage Monitor for Claude AI](https://apps.apple.com/app/id6820559262), with its menu bar icon showing
 - [Alfred](https://www.alfredapp.com) 5 or later with the Powerpack
-- Accessibility access for Alfred: System Settings › Privacy & Security › Accessibility › turn on Alfred
+- Accessibility access for Alfred, unless your copy of the app has the URL scheme: System Settings › Privacy & Security › Accessibility › turn on Alfred
 - Apple's Command Line Tools, to compile the tool on first run. If they're missing, the workflow tells you. To install them:
 
   ```
@@ -54,7 +54,11 @@ In Alfred Preferences › Workflows › Claude Usage Toggle › **Configure Work
 
 ## How it works
 
-Usage Monitor for Claude AI has no keyboard shortcut or URL scheme, and its menu bar icon ignores the Accessibility "press" that Alfred workflows usually use. So the workflow:
+The workflow checks the running copy of the app and picks the best of two ways.
+
+**URL scheme (when the app supports it).** If the app registers `claudeusagemonitor://`, the workflow opens `claudeusagemonitor://toggle` in the background. Nothing moves, the app you're in stays in front, and Alfred doesn't need Accessibility access. The panel toggles about 18 ms after you press Return. To have the panel follow you between displays, turn on **Open on the display you're using** in the app's Settings; that also works when you click the menu bar icon yourself. The workflow's two settings don't apply to this way.
+
+**Click (the current Mac App Store version, 2.9.x).** The app has no keyboard shortcut or URL scheme yet, and its menu bar icon ignores the Accessibility "press" that Alfred workflows usually use. So the workflow:
 
 1. works out which display you're using (the one with your front window),
 2. finds the app's icon in that display's menu bar (or uses the saved position),

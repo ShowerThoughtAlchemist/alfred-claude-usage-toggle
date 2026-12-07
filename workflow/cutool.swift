@@ -1,8 +1,13 @@
 // Claude Usage Toggle: show or hide the panel of Usage Monitor for Claude AI
 // (https://github.com/gaborvidovics76/ClaudeUsageMonitor).
 //
-// The app has no hotkey or URL scheme, and its menu bar icon ignores Accessibility "press", so this sends
-// a real click to the icon and puts the pointer back where it was.
+// Two ways, picked automatically for the running copy of the app:
+// - It registers the claudeusagemonitor:// URL scheme (newer versions): open claudeusagemonitor://toggle in the
+//   background. No click, no pointer movement, no Accessibility access needed. Following the display in use
+//   is the app's own setting ("Open on the display you're using").
+// - It doesn't (Mac App Store 2.9.x): its menu bar icon ignores Accessibility "press", so send a real click to
+//   the icon and put the pointer back where it was. Everything below about displays and the saved icon
+//   position is for this way.
 //
 //   cutool            toggle the panel
 //   cutool refresh    look up the icon position again, save it, then toggle
@@ -98,6 +103,38 @@ func snapshot(_ pid: pid_t) -> Snapshot {
         if owner == pid, layer == 3, s.panel == nil { s.panel = r }
     }
     return s
+}
+
+// Does the running copy register our URL scheme? Look for CFBundleURLSchemes in its Info.plist
+// (binary or XML plists both keep key names as plain text).
+func supportsURLScheme(_ pid: pid_t) -> Bool {
+    var buf = [CChar](repeating: 0, count: 4096)
+    guard proc_pidpath(pid, &buf, 4096) > 0 else { return false }
+    let exe = String(cString: buf)                      // …/X.app/Contents/MacOS/X
+    guard let r = exe.range(of: "/Contents/MacOS/", options: .backwards) else { return false }
+    let plist = String(exe[..<r.lowerBound]) + "/Contents/Info.plist"
+    guard let f = fopen(plist, "r") else { return false }
+    defer { fclose(f) }
+    var data = [UInt8](repeating: 0, count: 65536)
+    let n = fread(&data, 1, data.count, f)
+    let needle = Array("CFBundleURLSchemes".utf8)
+    guard n >= needle.count else { return false }
+    for i in 0...(n - needle.count) where data[i] == needle[0] {
+        if Array(data[i..<(i + needle.count)]) == needle { return true }
+    }
+    return false
+}
+
+// Open a URL without bringing the app forward (like open -g).
+func openInBackground(_ s: String) -> Bool {
+    guard let url = CFURLCreateWithBytes(nil, s, s.utf8.count, CFStringBuiltInEncodings.UTF8.rawValue, nil) else { return false }
+    let items = [url] as CFArray                        // kept alive until LaunchServices has sent it
+    var spec = LSLaunchURLSpec(appURL: nil, itemURLs: Unmanaged.passUnretained(items),
+                               passThruParams: nil, launchFlags: [.dontSwitch], asyncRefCon: nil)
+    let status = LSOpenFromURLSpec(&spec, nil)
+    withExtendedLifetime(items) {}
+    note("LSOpenFromURLSpec: \(status)")
+    return status == noErr
 }
 
 func readCache() -> CGPoint? {
@@ -198,6 +235,12 @@ guard let pid = findPid(appProcess) else {
         run(["/usr/bin/open", appStoreURL])
     }
     exit(0)
+}
+
+// URL scheme way: no click and no Accessibility needed.
+if supportsURLScheme(pid) {
+    if openInBackground("claudeusagemonitor://toggle") { exit(0) }
+    note("URL open failed, falling back to the click")
 }
 
 // Checked only when something fails: the check itself takes 20-30 ms.
