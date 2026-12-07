@@ -1,15 +1,19 @@
 // Claude Usage Toggle: show or hide the panel of Usage Monitor for Claude AI
 // (https://github.com/gaborvidovics76/ClaudeUsageMonitor).
 //
-// That app has no hotkey or URL scheme, and its menu bar icon ignores Accessibility "press", so this
-// sends a real click to the icon and puts the pointer back where it was.
+// The app has no hotkey or URL scheme, and its menu bar icon ignores Accessibility "press", so this sends
+// a real click to the icon and puts the pointer back where it was.
 //
 //   cutool            toggle the panel
 //   cutool refresh    look up the icon position again, save it, then toggle
 //
-// Setting remember_position=1 (the default): click the saved position straight away, then check the
-// real position after the click. If the icon moved, close anything the stray click opened (Esc),
-// click the right spot and save the new position. Off: look the position up every time.
+// The display in use is the one with the frontmost window (the pointer's display if there's none).
+// - The click goes to the icon in that display's menu bar.
+// - follow_display=1 (the default): when the panel appears on another display, move it to this one,
+//   keeping its distance from the nearest corner.
+// - remember_position=1 (the default): click the saved icon position straight away, then check the real
+//   position after the click. If the icon moved, close anything the stray click opened (Esc), click the
+//   right spot and save the new position. Off: look the position up every time.
 //
 // Anything printed to stdout is shown by Alfred as a notification.
 // Debug timings: CU_LOG=1 (written to stderr).
@@ -31,10 +35,12 @@ func say(_ s: String) { print(s) }
 
 let refresh = CommandLine.arguments.dropFirst().joined().lowercased().filter { $0 != " " }.hasPrefix("r")
 let remember = (env("remember_position") ?? "1") == "1"
+let follow = (env("follow_display") ?? "1") == "1"
 let dir = env("alfred_workflow_data") ?? "/tmp/claude-usage-toggle"
-let cacheFile = dir + "/icon-position"
+let cacheFile = dir + "/icon-offset"   // the icon's distance from its display's right edge, and from the top
 
-// Run a program and wait for it. Returns its exit status.
+// MARK: - helpers
+
 @discardableResult
 func run(_ argv: [String]) -> Int32 {
     var child: pid_t = 0
@@ -58,6 +64,42 @@ func findPid(_ name: String) -> pid_t? {
     return nil
 }
 
+// Displays and windows, all in global top-left coordinates (the same ones Accessibility uses).
+func displays() -> [CGRect] {
+    var ids = [CGDirectDisplayID](repeating: 0, count: 16)
+    var n: UInt32 = 0
+    CGGetActiveDisplayList(16, &ids, &n)
+    return (0..<Int(n)).map { CGDisplayBounds(ids[$0]) }
+}
+
+func display(of rect: CGRect, in all: [CGRect]) -> CGRect? {
+    var best: CGRect?, area: CGFloat = 0
+    for d in all {
+        let i = d.intersection(rect)
+        if !i.isNull, i.width * i.height > area { best = d; area = i.width * i.height }
+    }
+    return best
+}
+
+struct Snapshot {
+    var front: CGRect?      // the frontmost normal window (not Alfred's)
+    var panel: CGRect?      // the Usage Monitor panel, if it's on screen
+}
+
+func snapshot(_ pid: pid_t) -> Snapshot {
+    var s = Snapshot()
+    guard let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] else { return s }
+    for w in list {
+        guard let layer = w[kCGWindowLayer as String] as? Int,
+              let b = w[kCGWindowBounds as String] as? [String: Any],
+              let r = CGRect(dictionaryRepresentation: b as CFDictionary) else { continue }
+        let owner = w[kCGWindowOwnerPID as String] as? pid_t
+        if layer == 0, s.front == nil, (w[kCGWindowOwnerName as String] as? String) != "Alfred", r.width > 50, r.height > 50 { s.front = r }
+        if owner == pid, layer == 3, s.panel == nil { s.panel = r }
+    }
+    return s
+}
+
 func readCache() -> CGPoint? {
     guard let f = fopen(cacheFile, "r") else { return nil }
     defer { fclose(f) }
@@ -68,10 +110,10 @@ func readCache() -> CGPoint? {
     return CGPoint(x: x, y: y)
 }
 
-func writeCache(_ c: CGPoint) {
+func writeCache(_ offset: CGPoint) {
     mkdir(dir, 0o755)
     guard let f = fopen(cacheFile, "w") else { return }
-    fputs("\(c.x) \(c.y)\n", f)
+    fputs("\(offset.x) \(offset.y)\n", f)
     fclose(f)
 }
 
@@ -90,6 +132,16 @@ func iconCentre(_ pid: pid_t) -> CGPoint? {
     return CGPoint(x: pt.x + sz.width / 2, y: pt.y + sz.height / 2)
 }
 
+// Every display has its own menu bar with the same icons at the same distance from the right edge.
+func offset(of icon: CGPoint, _ all: [CGRect]) -> CGPoint? {
+    guard let d = all.first(where: { $0.contains(icon) }) else { return nil }
+    return CGPoint(x: d.maxX - icon.x, y: icon.y - d.minY)
+}
+
+func point(for offset: CGPoint, on d: CGRect) -> CGPoint {
+    CGPoint(x: d.maxX - offset.x, y: d.minY + min(offset.y, 12))   // 12 pt down is inside every menu bar
+}
+
 func click(_ c: CGPoint) {
     CGEvent(mouseEventSource: nil, mouseType: .leftMouseDown, mouseCursorPosition: c, mouseButton: .left)?.post(tap: .cghidEventTap)
     CGEvent(mouseEventSource: nil, mouseType: .leftMouseUp, mouseCursorPosition: c, mouseButton: .left)?.post(tap: .cghidEventTap)
@@ -100,6 +152,45 @@ func escape() {
     CGEvent(keyboardEventSource: nil, virtualKey: 53, keyDown: false)?.post(tap: .cghidEventTap)
 }
 
+// Move the panel to `target`, keeping its distance from the nearest corner of the display it's on.
+func movePanel(_ pid: pid_t, from panel: CGRect, to target: CGRect, _ all: [CGRect]) {
+    guard let current = display(of: panel, in: all), current != target else { return }
+    let fromLeft = panel.minX - current.minX, fromRight = current.maxX - panel.maxX
+    let fromTop = panel.minY - current.minY, fromBottom = current.maxY - panel.maxY
+    var x = fromRight < fromLeft ? target.maxX - fromRight - panel.width : target.minX + fromLeft
+    var y = fromTop < fromBottom ? target.minY + fromTop : target.maxY - fromBottom - panel.height
+    x = min(max(x, target.minX), target.maxX - panel.width)
+    y = min(max(y, target.minY), target.maxY - panel.height)
+
+    let app = AXUIElementCreateApplication(pid)
+    var windows: CFTypeRef?
+    guard AXUIElementCopyAttributeValue(app, kAXWindowsAttribute as CFString, &windows) == .success,
+          let list = windows as? [AXUIElement] else { return }
+    for w in list {
+        var p: CFTypeRef?
+        var pt = CGPoint.zero
+        guard AXUIElementCopyAttributeValue(w, kAXPositionAttribute as CFString, &p) == .success else { continue }
+        AXValueGetValue(p as! AXValue, .cgPoint, &pt)
+        if abs(pt.x - panel.minX) < 2 && abs(pt.y - panel.minY) < 2 {
+            var to = CGPoint(x: x, y: y)
+            if let v = AXValueCreate(.cgPoint, &to) { AXUIElementSetAttributeValue(w, kAXPositionAttribute as CFString, v) }
+            note("moved panel to \(to)")
+            return
+        }
+    }
+}
+
+// Wait (briefly) for the panel to appear after a click that should show it.
+func waitForPanel(_ pid: pid_t) -> CGRect? {
+    for _ in 0..<40 {
+        if let p = snapshot(pid).panel { return p }
+        usleep(5000)
+    }
+    return nil
+}
+
+// MARK: - main
+
 // Not running: open it (its panel shows on launch). Not installed: open its App Store page.
 guard let pid = findPid(appProcess) else {
     if run(["/usr/bin/open", "-b", appBundleID]) != 0 {
@@ -109,41 +200,62 @@ guard let pid = findPid(appProcess) else {
     exit(0)
 }
 
-guard AXIsProcessTrusted() else {
-    say("Alfred needs Accessibility access: System Settings › Privacy & Security › Accessibility › turn on Alfred.")
+// Checked only when something fails: the check itself takes 20-30 ms.
+func fail() -> Never {
+    if !AXIsProcessTrusted() {
+        say("Alfred needs Accessibility access: System Settings › Privacy & Security › Accessibility › turn on Alfred.")
+    } else {
+        say("Can't find the Usage Monitor icon in the menu bar. If you've hidden menu bar icons (e.g. with Bartender or Ice), let it show, then try again.")
+    }
     exit(1)
 }
 
-let notFound = "Can't find the Usage Monitor icon in the menu bar. If you've hidden menu bar icons (e.g. with Bartender or Ice), let it show, then try again."
-
-// Fast path: saved position, click first, check after.
-if remember && !refresh, let saved = readCache() {
-    let old = CGEvent(source: nil)?.location ?? saved
-    click(saved)
-    CGWarpMouseCursorPosition(old)
-    note("clicked saved position \(saved)")
-    guard let real = iconCentre(pid) else { say(notFound); exit(1) }
-    if abs(real.x - saved.x) > 2 || abs(real.y - saved.y) > 2 {
-        escape() // close anything the stray click opened
-        usleep(20000)
-        click(real)
-        CGWarpMouseCursorPosition(old)
-        writeCache(real)
-        note("icon had moved to \(real): clicked again and saved")
-    }
-    exit(0)
-}
-
-// Look-up path: find the icon and read the pointer position at the same time.
+// The pointer position and the window snapshot don't depend on the icon lookup, so read them on a
+// second thread while the main thread asks Accessibility where the icon is. Without following, the
+// display in use is the pointer's.
 var old = CGPoint.zero
-var cursorThread = pthread_t(bitPattern: 0)
-pthread_create(&cursorThread, nil, { _ in
+var before = Snapshot()
+var snapshotPid: pid_t = pid           // a global, so the thread's C function pointer captures nothing
+var helper = pthread_t(bitPattern: 0)
+pthread_create(&helper, nil, { _ in
+    if follow { before = snapshot(snapshotPid) }   // the window list costs ~25 ms, so only when following
     old = CGEvent(source: nil)?.location ?? .zero
     return nil
 }, nil)
-guard let c = iconCentre(pid) else { say(notFound); exit(1) }
-pthread_join(cursorThread!, nil)
-click(c)
+
+let saved = (remember && !refresh) ? readCache() : nil
+var lookedUp: CGPoint?
+if saved == nil {
+    guard let c = iconCentre(pid) else { pthread_join(helper!, nil); fail() }
+    lookedUp = c
+}
+pthread_join(helper!, nil)
+
+let all = displays()
+let active = (follow ? before.front : nil).flatMap { display(of: $0, in: all) } ?? all.first(where: { $0.contains(old) }) ?? all[0]
+guard let off = saved ?? lookedUp.flatMap({ offset(of: $0, all) }) else { fail() }
+
+let target = point(for: off, on: active)
+click(target)
 CGWarpMouseCursorPosition(old)
-note("clicked \(c)")
-if remember || refresh { writeCache(c) }
+note("clicked \(target) on display \(active)")
+
+if let s = saved {
+    // Check the real position now that the click is done; correct it if the icon has moved.
+    guard let real = iconCentre(pid), let realOff = offset(of: real, all) else { fail() }
+    if abs(realOff.x - s.x) > 2 {
+        escape()                       // close anything the stray click opened
+        usleep(20000)
+        click(point(for: realOff, on: active))
+        CGWarpMouseCursorPosition(old)
+        writeCache(realOff)
+        note("icon had moved: clicked again and saved")
+    }
+} else if remember || refresh {
+    writeCache(off)
+}
+
+// Follow the display in use: only when this click showed the panel and it opened somewhere else.
+if follow && before.panel == nil && all.count > 1, let panel = waitForPanel(pid) {
+    movePanel(pid, from: panel, to: active, all)
+}

@@ -7,6 +7,7 @@ An [Alfred](https://www.alfredapp.com) workflow that shows or hides the panel of
 ## What it does
 
 - **`cu`:** shows the panel if it's hidden, hides it if it's showing.
+- **Follows you:** with two or more displays, the panel opens on the display you're working on, in the same corner.
 - **`cu refresh`:** finds the app's menu bar icon again, saves its position, then shows or hides the panel.
 - **App not running:** `cu` opens it.
 - **App not installed:** `cu` opens its App Store page.
@@ -32,6 +33,14 @@ An [Alfred](https://www.alfredapp.com) workflow that shows or hides the panel of
 
 The workflow ships as Swift source, not a prebuilt program, so there's nothing unsigned to trust and you can read every line. Nothing is downloaded at run time. The compiled tool lives in Alfred's workflow data folder and is rebuilt only when the workflow is updated.
 
+## Setting: Follow the display you're using
+
+On by default. When `cu` shows the panel on a different display from the one you're working on (the display with your front window), the workflow moves it there and keeps it in the same corner. You may see it appear on the other display for a split second first.
+
+This only works through `cu`. Clicking the app's menu bar icon yourself opens the panel wherever it was last, because the app itself doesn't follow displays yet.
+
+Following costs about 20 ms per toggle, because the workflow has to check where your windows are first. If you only use one display, or don't want it, turn it off.
+
 ## Setting: Remember icon position
 
 In Alfred Preferences › Workflows › Claude Usage Toggle › **Configure Workflow**.
@@ -47,11 +56,12 @@ In Alfred Preferences › Workflows › Claude Usage Toggle › **Configure Work
 
 Usage Monitor for Claude AI has no keyboard shortcut or URL scheme, and its menu bar icon ignores the Accessibility "press" that Alfred workflows usually use. So the workflow:
 
-1. finds the app's menu bar icon through macOS Accessibility (or uses the saved position),
-2. sends a real mouse click to it,
-3. puts the pointer back where it was.
+1. works out which display you're using (the one with your front window),
+2. finds the app's icon in that display's menu bar (or uses the saved position),
+3. sends a real mouse click to it and puts the pointer back where it was,
+4. if the panel opened on a different display, moves it to yours.
 
-The click lands about 35 to 45 ms after you press Return with the setting on, and 50 to 65 ms with it off. Most of that is macOS start-up work that happens either way.
+The click lands about 70 ms after you press Return with the default settings, or about 50 ms with **Follow the display you're using** off. Most of that is macOS start-up work that happens either way.
 
 ## Troubleshooting
 

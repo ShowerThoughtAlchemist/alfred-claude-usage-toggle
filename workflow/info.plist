@@ -147,6 +147,8 @@ cu refresh: find the app's menu bar icon again, save its position, then show or 
 
 Needs Usage Monitor for Claude AI (free on the Mac App Store, open source on GitHub: github.com/gaborvidovics76/ClaudeUsageMonitor). This workflow is an independent add-on and isn't made by that app's developer.
 
+Setting, Follow the display you're using (on by default): when cu shows the panel on another display, it moves it to the display with your front window, in the same corner.
+
 Setting, Remember icon position (on by default): clicks the saved position of the menu bar icon straight away, then checks the real position and corrects itself if the icon has moved. If your menu bar icons change order a lot, turn it off so the position is looked up every time.
 
 The external trigger "toggle" is there for Alfred Remote or a hotkey.
@@ -203,6 +205,25 @@ More: github.com/ShowerThoughtAlchemist/alfred-claude-usage-toggle</string>
 			<string>checkbox</string>
 			<key>variable</key>
 			<string>remember_position</string>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>default</key>
+				<true/>
+				<key>required</key>
+				<false/>
+				<key>text</key>
+				<string>Follow the display you're using</string>
+			</dict>
+			<key>description</key>
+			<string>When cu shows the panel on a different display from the one you're working on (the one with your front window), move it there, keeping the same corner. Clicking the app's menu bar icon yourself still opens the panel wherever it was.</string>
+			<key>label</key>
+			<string>Displays</string>
+			<key>type</key>
+			<string>checkbox</string>
+			<key>variable</key>
+			<string>follow_display</string>
 		</dict>
 	</array>
 	<key>variablesdontexport</key>
