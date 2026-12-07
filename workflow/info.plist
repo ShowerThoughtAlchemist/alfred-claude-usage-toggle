@@ -1,0 +1,215 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>bundleid</key>
+	<string>com.showerthoughtalchemist.claude-usage-toggle</string>
+	<key>category</key>
+	<string>Tools</string>
+	<key>connections</key>
+	<dict>
+		<key>A1000000-0000-0000-0000-000000000001</key>
+		<array>
+			<dict>
+				<key>destinationuid</key>
+				<string>A1000000-0000-0000-0000-000000000003</string>
+				<key>modifiers</key>
+				<integer>0</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+		</array>
+		<key>A1000000-0000-0000-0000-000000000002</key>
+		<array>
+			<dict>
+				<key>destinationuid</key>
+				<string>A1000000-0000-0000-0000-000000000003</string>
+				<key>modifiers</key>
+				<integer>0</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+		</array>
+		<key>A1000000-0000-0000-0000-000000000003</key>
+		<array>
+			<dict>
+				<key>destinationuid</key>
+				<string>A1000000-0000-0000-0000-000000000004</string>
+				<key>modifiers</key>
+				<integer>0</integer>
+				<key>modifiersubtext</key>
+				<string></string>
+				<key>vitoclose</key>
+				<false/>
+			</dict>
+		</array>
+	</dict>
+	<key>createdby</key>
+	<string>ShowerThoughtAlchemist</string>
+	<key>description</key>
+	<string>Show or hide the Usage Monitor for Claude AI panel</string>
+	<key>disabled</key>
+	<false/>
+	<key>name</key>
+	<string>Claude Usage Toggle</string>
+	<key>objects</key>
+	<array>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>argumenttype</key>
+				<integer>1</integer>
+				<key>keyword</key>
+				<string>cu</string>
+				<key>subtext</key>
+				<string>Return: show or hide the panel · cu refresh: find the menu bar icon again</string>
+				<key>text</key>
+				<string>Toggle Claude usage panel</string>
+				<key>withspace</key>
+				<true/>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.input.keyword</string>
+			<key>uid</key>
+			<string>A1000000-0000-0000-0000-000000000001</string>
+			<key>version</key>
+			<integer>1</integer>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>availableviaurlhandler</key>
+				<false/>
+				<key>triggerid</key>
+				<string>toggle</string>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.trigger.external</string>
+			<key>uid</key>
+			<string>A1000000-0000-0000-0000-000000000002</string>
+			<key>version</key>
+			<integer>1</integer>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>concurrently</key>
+				<false/>
+				<key>escaping</key>
+				<integer>0</integer>
+				<key>script</key>
+				<string></string>
+				<key>scriptargtype</key>
+				<integer>1</integer>
+				<key>scriptfile</key>
+				<string>cutool</string>
+				<key>type</key>
+				<integer>8</integer>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.action.script</string>
+			<key>uid</key>
+			<string>A1000000-0000-0000-0000-000000000003</string>
+			<key>version</key>
+			<integer>2</integer>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>lastpathcomponent</key>
+				<false/>
+				<key>onlyshowifquerypopulated</key>
+				<true/>
+				<key>removeextension</key>
+				<false/>
+				<key>text</key>
+				<string>{query}</string>
+				<key>title</key>
+				<string>Claude Usage Toggle</string>
+			</dict>
+			<key>type</key>
+			<string>alfred.workflow.output.notification</string>
+			<key>uid</key>
+			<string>A1000000-0000-0000-0000-000000000004</string>
+			<key>version</key>
+			<integer>1</integer>
+		</dict>
+	</array>
+	<key>readme</key>
+	<string>Show or hide the panel of Usage Monitor for Claude AI with one keyword.
+
+cu, then Return: show or hide the panel.
+cu refresh: find the app's menu bar icon again, save its position, then show or hide the panel.
+
+Needs Usage Monitor for Claude AI (free on the Mac App Store, open source on GitHub: github.com/gaborvidovics76/ClaudeUsageMonitor). This workflow is an independent add-on and isn't made by that app's developer.
+
+Setting, Remember icon position (on by default): clicks the saved position of the menu bar icon straight away, then checks the real position and corrects itself if the icon has moved. If your menu bar icons change order a lot, turn it off so the position is looked up every time.
+
+The external trigger "toggle" is there for Alfred Remote or a hotkey.
+
+More: github.com/ShowerThoughtAlchemist/alfred-claude-usage-toggle</string>
+	<key>uidata</key>
+	<dict>
+		<key>A1000000-0000-0000-0000-000000000001</key>
+		<dict>
+			<key>xpos</key>
+			<real>30.0</real>
+			<key>ypos</key>
+			<real>15.0</real>
+		</dict>
+		<key>A1000000-0000-0000-0000-000000000002</key>
+		<dict>
+			<key>xpos</key>
+			<real>30.0</real>
+			<key>ypos</key>
+			<real>140.0</real>
+		</dict>
+		<key>A1000000-0000-0000-0000-000000000003</key>
+		<dict>
+			<key>xpos</key>
+			<real>230.0</real>
+			<key>ypos</key>
+			<real>15.0</real>
+		</dict>
+		<key>A1000000-0000-0000-0000-000000000004</key>
+		<dict>
+			<key>xpos</key>
+			<real>430.0</real>
+			<key>ypos</key>
+			<real>15.0</real>
+		</dict>
+	</dict>
+	<key>userconfigurationconfig</key>
+	<array>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>default</key>
+				<true/>
+				<key>required</key>
+				<false/>
+				<key>text</key>
+				<string>Remember icon position</string>
+			</dict>
+			<key>description</key>
+			<string>Clicks the saved position of the menu bar icon straight away (a little faster), then checks the real position and corrects itself if the icon has moved. If your menu bar icons change order a lot, turn this off so the position is looked up every time. cu refresh forces a new check either way.</string>
+			<key>label</key>
+			<string>Icon position</string>
+			<key>type</key>
+			<string>checkbox</string>
+			<key>variable</key>
+			<string>remember_position</string>
+		</dict>
+	</array>
+	<key>variablesdontexport</key>
+	<array/>
+	<key>version</key>
+	<string>1.0.0</string>
+	<key>webaddress</key>
+	<string>https://github.com/ShowerThoughtAlchemist/alfred-claude-usage-toggle</string>
+</dict>
+</plist>

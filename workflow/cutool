@@ -1,0 +1,30 @@
+#!/bin/zsh -f
+# Claude Usage Toggle launcher.
+# Runs the compiled cutool from Alfred's workflow data folder. On first run, or when cutool.swift has
+# changed, it compiles the source with swiftc first. Nothing is downloaded or installed.
+# Anything this prints, Alfred shows as a notification.
+
+src="${0:A:h}/cutool.swift"
+data="${alfred_workflow_data:-$HOME/Library/Application Support/Alfred/Workflow Data/com.showerthoughtalchemist.claude-usage-toggle}"
+bin="$data/cutool"
+
+# Fast path: the binary carries the source's timestamp, so any change to the source means a rebuild.
+if [[ -x $bin && ! $src -nt $bin && ! $src -ot $bin ]]; then exec "$bin" "$@"; fi
+
+if ! /usr/bin/xcode-select -p >/dev/null 2>&1; then
+  echo "Claude Usage Toggle needs Apple's Command Line Tools. Open Terminal and run: xcode-select --install"
+  exit 1
+fi
+
+mkdir -p "$data"
+log="$data/compile.log" tmp="$bin.$$.tmp" clt=/Library/Developer/CommandLineTools
+# If Xcode is installed but its licence hasn't been accepted, xcrun refuses; the Command Line Tools still work.
+opts=(-swift-version 5 -O -o "$tmp" "$src")
+if /usr/bin/xcrun swiftc $opts >"$log" 2>&1 ||
+   { [[ -x $clt/usr/bin/swiftc ]] && DEVELOPER_DIR=$clt /usr/bin/xcrun swiftc $opts >>"$log" 2>&1; }; then
+  touch -r "$src" "$tmp" && mv -f "$tmp" "$bin"
+  exec "$bin" "$@"
+fi
+rm -f "$tmp"
+echo "Claude Usage Toggle couldn't compile. See $log"
+exit 1

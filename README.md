@@ -1,0 +1,84 @@
+# Claude Usage Toggle for Alfred
+
+An [Alfred](https://www.alfredapp.com) workflow that shows or hides the panel of [Usage Monitor for Claude AI](https://github.com/gaborvidovics76/ClaudeUsageMonitor) with one keyword. Type `cu` and press Return: the panel appears. Do it again: it's gone.
+
+> **This workflow needs Usage Monitor for Claude AI.** It's a free, open-source Mac app by Gábor Vidovics that shows your Claude usage limits in a small always-on-top panel. Get it from the [Mac App Store](https://apps.apple.com/app/id6820559262), or see its [GitHub repo](https://github.com/gaborvidovics76/ClaudeUsageMonitor). This workflow is an independent add-on: it isn't made by that app's developer, and neither project is affiliated with Anthropic.
+
+## What it does
+
+- **`cu`:** shows the panel if it's hidden, hides it if it's showing.
+- **`cu refresh`:** finds the app's menu bar icon again, saves its position, then shows or hides the panel.
+- **App not running:** `cu` opens it.
+- **App not installed:** `cu` opens its App Store page.
+- **Alfred Remote or a hotkey:** use the external trigger `toggle`.
+
+## Requirements
+
+- macOS 13 Ventura or later
+- [Usage Monitor for Claude AI](https://apps.apple.com/app/id6820559262), with its menu bar icon showing
+- [Alfred](https://www.alfredapp.com) 5 or later with the Powerpack
+- Accessibility access for Alfred: System Settings › Privacy & Security › Accessibility › turn on Alfred
+- Apple's Command Line Tools, to compile the tool on first run. If they're missing, the workflow tells you. To install them:
+
+  ```
+  xcode-select --install
+  ```
+
+## Install
+
+1. Download `Claude-Usage-Toggle.alfredworkflow` from the [latest release](https://github.com/ShowerThoughtAlchemist/alfred-claude-usage-toggle/releases/latest).
+2. Double-click it and click **Import** in Alfred.
+3. Type `cu` and press Return. The first time takes a few seconds while the tool compiles. After that it's instant.
+
+The workflow ships as Swift source, not a prebuilt program, so there's nothing unsigned to trust and you can read every line. Nothing is downloaded at run time. The compiled tool lives in Alfred's workflow data folder and is rebuilt only when the workflow is updated.
+
+## Setting: Remember icon position
+
+In Alfred Preferences › Workflows › Claude Usage Toggle › **Configure Workflow**.
+
+- **On (the default):** the workflow saves where the app's menu bar icon is and clicks there straight away. Straight after the click, it checks where the icon really is. If the icon has moved, it closes anything the stray click opened, clicks the right spot and saves the new position.
+- **Off:** it looks the position up every time. That's a little slower but never clicks the wrong spot.
+
+**If your menu bar icons change order a lot, turn this off.** Icons shift when apps start or quit, when you change displays, or when a menu bar manager like Bartender or Ice rearranges them. The workflow corrects itself when that happens, but a stray click on another icon can briefly open that icon's menu first.
+
+`cu refresh` forces a new check whichever way the setting is.
+
+## How it works
+
+Usage Monitor for Claude AI has no keyboard shortcut or URL scheme, and its menu bar icon ignores the Accessibility "press" that Alfred workflows usually use. So the workflow:
+
+1. finds the app's menu bar icon through macOS Accessibility (or uses the saved position),
+2. sends a real mouse click to it,
+3. puts the pointer back where it was.
+
+The click lands about 35 to 45 ms after you press Return with the setting on, and 50 to 65 ms with it off. Most of that is macOS start-up work that happens either way.
+
+## Troubleshooting
+
+- **"Can't find the Usage Monitor icon in the menu bar":** the app's menu bar icon is hidden, often by Bartender or Ice. Let it show, then try again.
+- **"Alfred needs Accessibility access":** turn on Alfred in System Settings › Privacy & Security › Accessibility.
+- **The wrong thing opened:** a menu bar icon moved. The workflow fixes itself on the same run. If it keeps happening, turn off **Remember icon position**.
+- **Compile failed:** see `compile.log` in `~/Library/Application Support/Alfred/Workflow Data/com.showerthoughtalchemist.claude-usage-toggle/`.
+
+## Building from source
+
+```
+./build.sh          # builds dist/Claude-Usage-Toggle.alfredworkflow
+./build.sh check    # compiles the Swift source (warnings fail it) and lints the plist
+./build.sh clean    # removes dist/ and build/
+```
+
+## Support
+
+Claude Usage Toggle is free. If it saves you time, you can [buy me a coffee on Ko-fi](https://ko-fi.com/showerthoughtalchemist). The panel itself is all Gábor's work, so if you like the app, star [his repo](https://github.com/gaborvidovics76/ClaudeUsageMonitor) too.
+
+## Credits
+
+- [Usage Monitor for Claude AI](https://github.com/gaborvidovics76/ClaudeUsageMonitor) by Gábor Vidovics (MIT licence)
+- [Alfred](https://www.alfredapp.com) by Running with Crayons
+
+"Claude" is a trademark of Anthropic PBC. This workflow isn't affiliated with or endorsed by Anthropic.
+
+## Licence
+
+MIT © ShowerThoughtAlchemist. See [LICENSE](LICENSE).
