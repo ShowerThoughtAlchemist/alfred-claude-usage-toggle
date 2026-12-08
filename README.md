@@ -19,6 +19,7 @@ An [Alfred](https://www.alfredapp.com) workflow that shows or hides the panel of
 - [Usage Monitor for Claude AI](https://apps.apple.com/app/id6820559262), with its menu bar icon showing
 - [Alfred](https://www.alfredapp.com) 5 or later with the Powerpack
 - Accessibility access for Alfred, unless your copy of the app has the URL scheme: System Settings › Privacy & Security › Accessibility › turn on Alfred
+- With more than one display: **Displays have separate Spaces** turned on in System Settings › Desktop & Dock (the macOS default), so every display has its own menu bar
 - Apple's Command Line Tools, to compile the tool on first run. If they're missing, the workflow tells you. To install them:
 
   ```

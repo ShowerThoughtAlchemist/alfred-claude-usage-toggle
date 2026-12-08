@@ -19,12 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
----
-
-Parts of workflow/wmtool.swift are adapted from Rectangle
-(https://github.com/rxhanson/Rectangle) and keep its notice:
-
-Copyright (c) 2019-2026 Ryan Hanson
-Based on the Spectacle app, Copyright (c) 2017 Eric Czarny eczarny@gmail.com
-Released under the MIT License, as above.
