@@ -19,7 +19,6 @@ An [Alfred](https://www.alfredapp.com) workflow that shows or hides the panel of
 - [Usage Monitor for Claude AI](https://apps.apple.com/app/id6820559262), with its menu bar icon showing
 - [Alfred](https://www.alfredapp.com) 5 or later with the Powerpack
 - Accessibility access for Alfred, unless your copy of the app has the URL scheme: System Settings › Privacy & Security › Accessibility › turn on Alfred
-- With more than one display: **Displays have separate Spaces** turned on in System Settings › Desktop & Dock (the macOS default), so every display has its own menu bar
 - Apple's Command Line Tools, to compile the tool on first run. If they're missing, the workflow tells you. To install them:
 
   ```
@@ -62,7 +61,7 @@ The workflow checks the running copy of the app and picks the best of two ways.
 **Click (the current Mac App Store version, 2.9.x).** The app has no keyboard shortcut or URL scheme yet, and its menu bar icon ignores the Accessibility "press" that Alfred workflows usually use. So the workflow:
 
 1. works out which display you're using (the one with your front window),
-2. finds the app's icon in that display's menu bar (or uses the saved position),
+2. finds the app's icon in that display's menu bar (or uses the saved position). If you've turned off **Displays have separate Spaces**, only the main display has a menu bar, so it uses that one,
 3. sends a real mouse click to it and puts the pointer back where it was,
 4. if the panel opened on a different display, moves it to yours.
 

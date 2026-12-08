@@ -13,7 +13,8 @@
 //   cutool refresh    look up the icon position again, save it, then toggle
 //
 // The display in use is the one with the frontmost window (the pointer's display if there's none).
-// - The click goes to the icon in that display's menu bar.
+// - The click goes to the icon in that display's menu bar. With "Displays have separate Spaces" turned off
+//   only the main display has a menu bar, so the click goes there instead.
 // - follow_display=1 (the default): when the panel appears on another display, move it to this one,
 //   keeping its distance from the nearest corner.
 // - remember_position=1 (the default): click the saved icon position straight away, then check the real
@@ -21,7 +22,7 @@
 //   right spot and save the new position. Off: look the position up every time.
 //
 // Anything printed to stdout is shown by Alfred as a notification.
-// Debug timings: CU_LOG=1 (written to stderr).
+// Debug timings: CU_LOG=1 (written to stderr). CU_SPANS=1 or 0 overrides the separate Spaces check (for testing).
 import Darwin
 import ApplicationServices
 
@@ -278,10 +279,17 @@ let all = displays()
 let active = (follow ? before.front : nil).flatMap { display(of: $0, in: all) } ?? all.first(where: { $0.contains(old) }) ?? all[0]
 guard let off = saved ?? lookedUp.flatMap({ offset(of: $0, all) }) else { fail() }
 
-let target = point(for: off, on: active)
+// The display whose menu bar gets the click. Normally every display has a menu bar, so it's the display in
+// use. With "Displays have separate Spaces" off, one desktop spans all displays and only the main display
+// (the one at 0,0) has a menu bar.
+let spans = env("CU_SPANS").map { $0 == "1" }
+    ?? CFPreferencesGetAppBooleanValue("spans-displays" as CFString, "com.apple.spaces" as CFString, nil)
+let menuDisplay = spans ? (all.first(where: { $0.origin == .zero }) ?? all[0]) : active
+
+let target = point(for: off, on: menuDisplay)
 click(target)
 CGWarpMouseCursorPosition(old)
-note("clicked \(target) on display \(active)")
+note("clicked \(target) on display \(menuDisplay), display in use \(active), spans \(spans)")
 
 if let s = saved {
     // Check the real position now that the click is done; correct it if the icon has moved.
@@ -289,7 +297,8 @@ if let s = saved {
     if abs(realOff.x - s.x) > 2 {
         escape()                       // close anything the stray click opened
         usleep(20000)
-        click(point(for: realOff, on: active))
+        click(point(for: realOff, on: menuDisplay))
+        usleep(30000)                  // let the click land first, or the pointer can be left on the icon
         CGWarpMouseCursorPosition(old)
         writeCache(realOff)
         note("icon had moved: clicked again and saved")
