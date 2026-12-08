@@ -63,6 +63,15 @@ Usage Monitor for Claude AI has no keyboard shortcut or URL scheme, and its menu
 
 The click lands about 70 ms after you press Return with the default settings, or about 50 ms with **Follow the display you're using** off. Most of that is macOS start-up work that happens either way.
 
+## Fixes waiting on the app
+
+The workflow works around two gaps in the app. I've sent a fix for each to Gábor's repo, and both are waiting for him to review and merge:
+
+- **No way to toggle the panel without a click.** [PR #27](https://github.com/gaborvidovics76/ClaudeUsageMonitor/pull/27) adds a `claudeusagemonitor://` URL scheme (`toggle`, `show`, `hide`). Once it's in a Mac App Store release, this workflow will use it: no mouse click, and Alfred won't need Accessibility access. That version is ready on the [`url-scheme` branch](https://github.com/ShowerThoughtAlchemist/alfred-claude-usage-toggle/tree/url-scheme).
+- **The panel doesn't follow you when you click the menu bar icon yourself.** [PR #28](https://github.com/gaborvidovics76/ClaudeUsageMonitor/pull/28) adds an "Open on the display you're using" setting to the app. Until then, following only works through `cu`.
+
+Neither is in the App Store app yet. The workflow does both jobs itself in the meantime, so you don't need to wait.
+
 ## Troubleshooting
 
 - **"Can't find the Usage Monitor icon in the menu bar":** the app's menu bar icon is hidden, often by Bartender or Ice. Let it show, then try again.
